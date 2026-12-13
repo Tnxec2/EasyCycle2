@@ -123,4 +123,7 @@ Sie können ihre alte Statistik aus einer CSV-Datei importieren. Dafür tippen S
     <string name="event_preset_mood_swings">Stimmungsschwankungen</string>
     <string name="event_preset_fatigue">Müdigkeit</string>
     <string name="event_preset_medication">Medikamente</string>
+    <string name="no_events_yet">Noch keine Ereignisse eingetragen</string>
+    <string name="load_more">Mehr laden</string>
+    <string name="events_count_summary">%1$d von %2$d</string>
 </resources>

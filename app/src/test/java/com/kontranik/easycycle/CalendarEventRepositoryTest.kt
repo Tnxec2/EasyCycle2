@@ -25,6 +25,17 @@ class CalendarEventRepositoryTest {
 
         override fun getAllAsFlow(): Flow<List<CalendarEvent>> = eventsFlow
 
+        override fun getEventsTopAsFlow(limit: Int): Flow<List<CalendarEvent>> {
+            return eventsFlow.map { list ->
+                list.sortedWith(
+                    compareByDescending<CalendarEvent> { sdfISO.format(it.date) }
+                        .thenByDescending { it.id ?: 0L }
+                ).take(limit)
+            }
+        }
+
+        override fun getTotalCountAsFlow(): Flow<Int> = eventsFlow.map { it.size }
+
         override fun getEventsBetweenAsFlow(startDate: Date, endDate: Date): Flow<List<CalendarEvent>> {
             val start = sdfISO.format(startDate)
             val end = sdfISO.format(endDate)
@@ -143,5 +154,28 @@ class CalendarEventRepositoryTest {
 
         val titles = repository.getDistinctTitlesAsFlow().first()
         assertEquals(listOf("Kopfschmerzen", "Zwischenblutungen"), titles)
+    }
+
+    @Test
+    fun getEventsTopAsFlow_returnsNewestToOldestAndRespectsLimit() = runBlocking {
+        val dao = FakeCalendarEventDao()
+        val repository = CalendarEventRepository(dao)
+
+        val day1 = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -3) }.time
+        val day2 = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -2) }.time
+        val day3 = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }.time
+
+        repository.save(CalendarEvent(date = day1, title = "Alt"))
+        repository.save(CalendarEvent(date = day3, title = "Neu 1"))
+        repository.save(CalendarEvent(date = day2, title = "Mittel"))
+        repository.save(CalendarEvent(date = day3, title = "Neu 2"))
+
+        assertEquals(4, repository.getTotalCountAsFlow().first())
+
+        val page1 = repository.getEventsTopAsFlow(2).first()
+        assertEquals(listOf("Neu 2", "Neu 1"), page1.map { it.title })
+
+        val page2 = repository.getEventsTopAsFlow(4).first()
+        assertEquals(listOf("Neu 2", "Neu 1", "Mittel", "Alt"), page2.map { it.title })
     }
 }

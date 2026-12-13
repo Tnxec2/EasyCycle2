@@ -124,4 +124,7 @@ Click OK to select the CSV file.
     <string name="event_preset_mood_swings">Mood swings</string>
     <string name="event_preset_fatigue">Fatigue</string>
     <string name="event_preset_medication">Medication</string>
+    <string name="no_events_yet">No events recorded yet</string>
+    <string name="load_more">Load more</string>
+    <string name="events_count_summary">%1$d of %2$d</string>
 </resources>

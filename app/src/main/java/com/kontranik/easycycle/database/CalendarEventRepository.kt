@@ -11,6 +11,14 @@ class CalendarEventRepository(private val calendarEventDao: CalendarEventDao) {
         return calendarEventDao.getAllAsFlow()
     }
 
+    fun getEventsTopAsFlow(limit: Int): Flow<List<CalendarEvent>> {
+        return calendarEventDao.getEventsTopAsFlow(limit)
+    }
+
+    fun getTotalCountAsFlow(): Flow<Int> {
+        return calendarEventDao.getTotalCountAsFlow()
+    }
+
     fun getEventsBetweenAsFlow(startDate: Date, endDate: Date): Flow<List<CalendarEvent>> {
         return calendarEventDao.getEventsBetweenAsFlow(startDate, endDate)
     }

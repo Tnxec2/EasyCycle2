@@ -13,6 +13,12 @@ interface CalendarEventDao {
     @Query("SELECT * FROM calendar_events ORDER BY event_date DESC, _id DESC")
     fun getAllAsFlow(): Flow<List<CalendarEvent>>
 
+    @Query("SELECT * FROM calendar_events ORDER BY event_date DESC, _id DESC LIMIT :limit")
+    fun getEventsTopAsFlow(limit: Int): Flow<List<CalendarEvent>>
+
+    @Query("SELECT COUNT(*) FROM calendar_events")
+    fun getTotalCountAsFlow(): Flow<Int>
+
     @Query("SELECT * FROM calendar_events WHERE event_date BETWEEN :startDate AND :endDate ORDER BY event_date ASC, _id ASC")
     fun getEventsBetweenAsFlow(startDate: Date, endDate: Date): Flow<List<CalendarEvent>>
 

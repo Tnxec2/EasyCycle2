@@ -7,6 +7,7 @@ const val navigation_info = 0
 const val navigation_calendar = 1
 const val navigation_statistic = 2
 const val navigation_phases = 3
+const val navigation_events = 4
 
 
 data class Settings(

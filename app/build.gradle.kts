@@ -8,13 +8,13 @@ plugins {
 android {
     namespace = "com.kontranik.easycycle"
     compileSdk {
-        version = release(36)
+        version = release(37)
     }
 
     defaultConfig {
         applicationId = "com.kontranik.easycycle"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 26
         versionName = "2.0.6"
         base.archivesName.set(rootProject.name + defaultConfig.versionName)
@@ -25,6 +25,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

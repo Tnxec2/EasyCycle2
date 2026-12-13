@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Numbers
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +53,7 @@ import com.kontranik.easycycle.model.CDay
 import com.kontranik.easycycle.ui.appbar.AppBar
 import com.kontranik.easycycle.ui.appbar.AppBarAction
 import com.kontranik.easycycle.ui.calendar.CalendarViewModel
+import com.kontranik.easycycle.ui.calendar.LastCycleState
 import com.kontranik.easycycle.ui.shared.CustomDialog
 import com.kontranik.easycycle.ui.shared.DatePickerModal
 import com.kontranik.easycycle.ui.shared.NumberPicker
@@ -69,23 +71,39 @@ fun HomeScreen(
 ) {
     val coroutineScope = rememberCoroutineScope()
 
-    val lastCycle by calendarViewModel.lastCycle.collectAsState(null)
-    val cDays by calendarViewModel.cDays.collectAsState(emptyList())
+    val lastCycleState by calendarViewModel.lastCycleState.collectAsState(LastCycleState.Loading)
 
-    HomeContent(
-        lastCycle = lastCycle,
-        cDays = cDays,
-        onOpenSettings = { coroutineScope.launch { navigateSettings() }},
-        onSave = { date, length ->
-            calendarViewModel.addCycle(date, length)
+    when (val state = lastCycleState) {
+        is LastCycleState.Loading -> {
+            HomeContent(
+                lastCycle = null,
+                cDays = emptyList(),
+                isLoading = true,
+                onOpenSettings = { coroutineScope.launch { navigateSettings() } },
+                onSave = { date, length ->
+                    calendarViewModel.addCycle(date, length)
+                }
+            )
         }
-    )
+        is LastCycleState.Loaded -> {
+            HomeContent(
+                lastCycle = state.lastCycle,
+                cDays = state.cDays,
+                isLoading = false,
+                onOpenSettings = { coroutineScope.launch { navigateSettings() } },
+                onSave = { date, length ->
+                    calendarViewModel.addCycle(date, length)
+                }
+            )
+        }
+    }
 }
 
 @Composable
 fun HomeContent(
     lastCycle: Cycle?,
     cDays: List<CDay> = emptyList(),
+    isLoading: Boolean = false,
     onSave: (Date, Int) -> Unit = {_, _ -> },
     onOpenSettings: () -> Unit,
 ) {
@@ -108,19 +126,30 @@ fun HomeContent(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            if (lastCycle == null) {
-                StartDataPicker(
-                    onSave = onSave
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.padding(horizontal = paddingMedium)
-                ) {
-                    itemsIndexed(cDays) { index, cDay ->
-                        CDayItem(
-                            cday = cDay
-                        )
-                        if (index != cDays.size) Box( Modifier.height(paddingSmall))
+            when {
+                isLoading -> {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+                lastCycle == null -> {
+                    StartDataPicker(
+                        onSave = onSave
+                    )
+                }
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.padding(horizontal = paddingMedium)
+                    ) {
+                        itemsIndexed(cDays) { index, cDay ->
+                            CDayItem(
+                                cday = cDay
+                            )
+                            if (index != cDays.size) Box( Modifier.height(paddingSmall))
+                        }
                     }
                 }
             }

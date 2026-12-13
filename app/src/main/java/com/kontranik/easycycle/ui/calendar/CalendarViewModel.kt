@@ -24,7 +24,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combineTransform
-import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -51,6 +52,11 @@ data class CalendarDay(
     val canBeAdded: Boolean = false,
 )
 
+sealed interface LastCycleState {
+    data object Loading : LastCycleState
+    data class Loaded(val lastCycle: Cycle?, val cDays: List<CDay>) : LastCycleState
+}
+
 class CalendarViewModel(
     val app: Application,
     private val cycleRepository: CycleRepository,
@@ -64,6 +70,12 @@ class CalendarViewModel(
     val activeCalendarDay: StateFlow<CalendarDay> = _activeCalendarDay.asStateFlow()
 
     val lastCycle = cycleRepository.getLastOneAsFlow()
+
+    val lastCycleState: Flow<LastCycleState> = lastCycle
+        .map<Cycle?, LastCycleState> { lc ->
+            LastCycleState.Loaded(lc, loadCycleDays(lc))
+        }
+        .flowOn(Dispatchers.IO)
 
     val cDays = lastCycle.transform { lc ->
         emit(loadCycleDays(lc))

@@ -46,6 +46,7 @@ import com.kontranik.easycycle.model.Settings
 import com.kontranik.easycycle.storage.SettingsService
 import com.kontranik.easycycle.ui.DrawerParams.drawerButtons
 import com.kontranik.easycycle.ui.MainCompose
+import com.kontranik.easycycle.ui.Screen
 import com.kontranik.easycycle.ui.theme.EasyCycleTheme
 
 class MainActivity : ComponentActivity() {
@@ -55,7 +56,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val showOnStart = SettingsService.loadSettings(this).showOnStart
-        val start = drawerButtons[showOnStart].drawerOption
+        val start = drawerButtons.find { it.navigationId == showOnStart }?.drawerOption ?: Screen.Home
         Log.d("MainActivity", "onCreate: $start")
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

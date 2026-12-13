@@ -8,6 +8,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import com.kontranik.easycycle.ui.calendar.CalendarScreen
+import com.kontranik.easycycle.ui.events.EventsScreen
 import com.kontranik.easycycle.ui.home.HomeScreen
 import com.kontranik.easycycle.ui.phases.PhasesScreen
 import com.kontranik.easycycle.ui.settings.SettingsScreen
@@ -44,6 +45,12 @@ fun NavGraphBuilder.mainGraph(
         ) {
             CalendarScreen(
             )
+        }
+
+        composable(
+            route = Screen.Events.route,
+        ) {
+            EventsScreen()
         }
 
         composable(

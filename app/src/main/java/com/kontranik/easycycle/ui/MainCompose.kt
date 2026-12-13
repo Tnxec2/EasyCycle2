@@ -4,6 +4,7 @@ import android.app.Activity
 import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Info
@@ -20,6 +21,7 @@ import androidx.navigation.compose.rememberNavController
 import com.kontranik.easycycle.AppViewModelProvider
 import com.kontranik.easycycle.R
 import com.kontranik.easycycle.model.navigation_calendar
+import com.kontranik.easycycle.model.navigation_events
 import com.kontranik.easycycle.model.navigation_info
 import com.kontranik.easycycle.model.navigation_phases
 import com.kontranik.easycycle.model.navigation_statistic
@@ -64,6 +66,7 @@ fun MainCompose(
                         when (onUserPickedOption) {
                             Screen.Home,
                             Screen.Calendar,
+                            Screen.Events,
                             Screen.Phases,
                             Screen.PhaseEdit,
                             Screen.Statistic,
@@ -119,6 +122,13 @@ object DrawerParams {
             imageVector = Icons.Filled.CalendarMonth,
             title = R.string.title_calendar,
             navigationId = navigation_calendar
+        ),
+        AppDrawerItemInfo(
+            drawerOption = Screen.Events,
+            descriptionId = R.string.events_title,
+            imageVector = Icons.AutoMirrored.Filled.EventNote,
+            title = R.string.events_title,
+            navigationId = navigation_events
         ),
         AppDrawerItemInfo(
             drawerOption =  Screen.Statistic,
