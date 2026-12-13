@@ -36,7 +36,8 @@ object AppViewModelProvider {
         initializer {
             CalendarViewModel(
                 application(),
-                application().container.cycleRepository
+                application().container.cycleRepository,
+                application().container.calendarEventRepository
             )
         }
 

@@ -99,4 +99,28 @@ Sie können ihre alte Statistik aus einer CSV-Datei importieren. Dafür tippen S
     <string name="selected_color">Ausgewählte Farbe</string>
     <string name="notification">Benachrichtigung</string>
     <string name="select_time">Zeitauswahl</string>
+
+    <string name="events_title">Ereignisse</string>
+    <string name="add_event">Ereignis hinzufügen</string>
+    <string name="edit_event">Ereignis bearbeiten</string>
+    <string name="event_details">Ereignisdetails</string>
+    <string name="event_title">Ereignis</string>
+    <string name="event_title_placeholder">z.B. Zwischenblutungen, Kopfschmerzen…</string>
+    <string name="event_notes">Notizen (optional)</string>
+    <string name="event_notes_placeholder">Notizen hinzufügen…</string>
+    <string name="event_date">Datum</string>
+    <string name="event_color">Farbe</string>
+    <string name="event_suggestions">Vorschläge</string>
+    <string name="no_events_for_day">Keine Einträge für diesen Tag</string>
+    <string name="no_notes">Keine Notizen</string>
+    <string name="delete_event">Ereignis löschen</string>
+    <string name="are_you_sure_to_delete_event">Sind Sie sicher, dass Sie dieses Ereignis löschen möchten?</string>
+    <string name="delete">Löschen</string>
+    <string name="edit">Bearbeiten</string>
+    <string name="event_preset_spotting">Zwischenblutungen</string>
+    <string name="event_preset_headache">Kopfschmerzen</string>
+    <string name="event_preset_abdominal_pain">Unterleibsschmerzen</string>
+    <string name="event_preset_mood_swings">Stimmungsschwankungen</string>
+    <string name="event_preset_fatigue">Müdigkeit</string>
+    <string name="event_preset_medication">Medikamente</string>
 </resources>

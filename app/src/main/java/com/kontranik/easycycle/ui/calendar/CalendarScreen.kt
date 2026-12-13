@@ -5,25 +5,33 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.EditCalendar
+import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,50 +39,47 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.toColorInt
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kontranik.easycycle.AppViewModelProvider
 import com.kontranik.easycycle.R
+import com.kontranik.easycycle.database.CalendarEvent
+import com.kontranik.easycycle.helper.TimeHelper
+import com.kontranik.easycycle.helper.getTextColorForBackground
+import com.kontranik.easycycle.model.Note
 import com.kontranik.easycycle.ui.appbar.AppBar
-import com.kontranik.easycycle.ui.settings.SettingsViewModel
+import com.kontranik.easycycle.ui.appbar.AppBarAction
+import com.kontranik.easycycle.ui.shared.DatePickerModal
 import com.kontranik.easycycle.ui.theme.EasyCycleTheme
 import com.kontranik.easycycle.ui.theme.paddingMedium
 import com.kontranik.easycycle.ui.theme.paddingSmall
-import java.util.Calendar
 import java.util.Date
-import kotlin.collections.emptyList
-import kotlin.collections.listOf
-import androidx.core.graphics.toColorInt
-import com.kontranik.easycycle.helper.getTextColorForBackground
-import com.kontranik.easycycle.model.Note
-import com.kontranik.easycycle.ui.appbar.AppBarAction
-import com.kontranik.easycycle.ui.shared.DatePickerModal
 
 
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun CalendarScreen(
     calendarViewModel: CalendarViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val matrix: List<List<CalendarDay>> by calendarViewModel.matrix.collectAsState(initial = emptyList())
-
     val activeCalendarDay by calendarViewModel.activeCalendarDay.collectAsState()
-
-
+    val distinctEventTitles by calendarViewModel.distinctEventTitles.collectAsState(initial = emptyList())
 
     CalendarContent(
-        activeCalendarDay,
-        matrix,
+        activeDate = activeCalendarDay,
+        matrix = matrix,
+        existingEventTitles = distinctEventTitles,
         onDay = { date ->
             calendarViewModel.setActiveDate(date)
         },
@@ -89,6 +94,12 @@ fun CalendarScreen(
         },
         onSetActiveDate = {
             calendarViewModel.addActiveDateAsCycleStart(Date(it))
+        },
+        onSaveEvent = { event ->
+            calendarViewModel.saveCalendarEvent(event)
+        },
+        onDeleteEvent = { event ->
+            calendarViewModel.deleteCalendarEvent(event)
         }
     )
 }
@@ -98,29 +109,48 @@ fun CalendarScreen(
 fun CalendarContent(
     activeDate: CalendarDay,
     matrix: List<List<CalendarDay>>,
+    existingEventTitles: List<String> = emptyList(),
     onSetActiveDate: (Long) -> Unit = {},
     onToday: () -> Unit = {},
-    onDay: (date: Date) -> Unit = {d -> },
+    onDay: (date: Date) -> Unit = { _ -> },
     onPrevMonth: () -> Unit = {},
     onNextMonth: () -> Unit = {},
+    onSaveEvent: (CalendarEvent) -> Unit = {},
+    onDeleteEvent: (CalendarEvent) -> Unit = {},
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
     var currentStartDate by remember { mutableStateOf(Date()) }
-
+    var editingEvent by remember { mutableStateOf<CalendarEvent?>(null) }
+    var selectedEventForDetail by remember { mutableStateOf<CalendarEvent?>(null) }
+    val isFutureDay = TimeHelper.isGreat(activeDate.date, Date())
 
     Scaffold(
         topBar = {
             AppBar(
                 titleRes = R.string.title_calendar,
-                appBarActions = listOf{
-                    AppBarAction(appBarAction =  AppBarAction(
-                        vector = Icons.Default.Add,
-                        description = R.string.add_cycle,
-                        onClick = {
-                            currentStartDate = Date()
-                            showDatePicker = true
-                        }
-                    ))
+                appBarActions = listOf {
+                    AppBarAction(
+                        appBarAction = AppBarAction(
+                            vector = Icons.Default.EditCalendar,
+                            description = R.string.add_event,
+                            onClick = {
+                                editingEvent = CalendarEvent(
+                                    date = if (isFutureDay) Date() else activeDate.date,
+                                    title = ""
+                                )
+                            }
+                        )
+                    )
+                    AppBarAction(
+                        appBarAction = AppBarAction(
+                            vector = Icons.Default.Add,
+                            description = R.string.add_cycle,
+                            onClick = {
+                                currentStartDate = Date()
+                                showDatePicker = true
+                            }
+                        )
+                    )
                 }
             )
         }
@@ -259,7 +289,7 @@ fun CalendarContent(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Add,
-                                    contentDescription = null,
+                                    contentDescription = stringResource(R.string.add_cycle),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
 
@@ -279,6 +309,136 @@ fun CalendarContent(
                 }
             }
 
+            Spacer(modifier = Modifier.height(paddingMedium))
+
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = paddingMedium)
+                    .padding(bottom = paddingMedium)
+            ) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(paddingMedium)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.EventNote,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(paddingSmall))
+                        Text(
+                            text = stringResource(R.string.events_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (!isFutureDay) {
+                            IconButton(
+                                onClick = {
+                                    editingEvent = CalendarEvent(
+                                        date = activeDate.date,
+                                        title = ""
+                                    )
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = stringResource(R.string.add_event),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(bottom = paddingSmall))
+
+                    if (activeDate.events.isEmpty()) {
+                        val emptyModifier = if (!isFutureDay) {
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    editingEvent = CalendarEvent(
+                                        date = activeDate.date,
+                                        title = ""
+                                    )
+                                }
+                                .padding(vertical = paddingSmall)
+                        } else {
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = paddingSmall)
+                        }
+                        Text(
+                            text = stringResource(R.string.no_events_for_day),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = emptyModifier
+                        )
+                    } else {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(paddingSmall),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            activeDate.events.forEach { event ->
+                                val dotColor = parseColorOrNull(event.color)
+                                    ?: MaterialTheme.colorScheme.primary
+                                OutlinedCard(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            selectedEventForDetail = event
+                                        }
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(paddingSmall)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(12.dp)
+                                                .clip(CircleShape)
+                                                .background(dotColor)
+                                        )
+                                        Spacer(modifier = Modifier.width(paddingSmall))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = event.title,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                fontWeight = FontWeight.Medium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            if (!event.notes.isNullOrBlank()) {
+                                                Text(
+                                                    text = event.notes!!,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                        Icon(
+                                            imageVector = Icons.Default.ChevronRight,
+                                            contentDescription = stringResource(R.string.event_details),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if (showDatePicker)
                 DatePickerModal(
                     title = stringResource(id = R.string.select_date_for_new_cycle_start),
@@ -291,10 +451,40 @@ fun CalendarContent(
                     },
                     onDismiss = { showDatePicker = false }
                 )
+
+            selectedEventForDetail?.let { detailEvent ->
+                CalendarEventDetailDialog(
+                    event = detailEvent,
+                    onEdit = { eventToEdit ->
+                        selectedEventForDetail = null
+                        editingEvent = eventToEdit
+                    },
+                    onDelete = { eventToDelete ->
+                        selectedEventForDetail = null
+                        onDeleteEvent(eventToDelete)
+                    },
+                    onDismiss = {
+                        selectedEventForDetail = null
+                    }
+                )
+            }
+
+            editingEvent?.let { eventToEdit ->
+                CalendarEventEditDialog(
+                    initialEvent = eventToEdit,
+                    existingTitles = existingEventTitles,
+                    onSave = { savedEvent ->
+                        onSaveEvent(savedEvent)
+                        editingEvent = null
+                    },
+                    onDismiss = {
+                        editingEvent = null
+                    }
+                )
+            }
         }
     }
 }
-
 
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -303,17 +493,31 @@ fun CalendarContent(
 private fun CalendarContentPreview() {
     val matrix = CalendarViewModel.generateMatrixFromDate(Date())
     val activeDate = CalendarDay(
-            date = Date(),
-            cycleDay = 5,
-            mark = Mark(
-                color = "#FF0000",
-                note = Note(
-                    day = 5,
-                    notes = mutableListOf("Note 1", "Note 2")
-                )
+        date = Date(),
+        cycleDay = 5,
+        mark = Mark(
+            color = "#FF0000",
+            note = Note(
+                day = 5,
+                notes = mutableListOf("Note 1", "Note 2")
+            )
+        ),
+        events = listOf(
+            CalendarEvent(
+                id = 1,
+                date = Date(),
+                title = "Zwischenblutungen",
+                notes = "Leicht am Morgen",
+                color = "#FFE53935"
+            ),
+            CalendarEvent(
+                id = 2,
+                date = Date(),
+                title = "Kopfschmerzen",
+                color = "#FF8E24AA"
             )
         )
-
+    )
 
     EasyCycleTheme() {
         CalendarContent(

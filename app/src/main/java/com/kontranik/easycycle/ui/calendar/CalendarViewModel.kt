@@ -7,6 +7,8 @@ import android.provider.Settings
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.kontranik.easycycle.database.CalendarEvent
+import com.kontranik.easycycle.database.CalendarEventRepository
 import com.kontranik.easycycle.database.Cycle
 import com.kontranik.easycycle.database.CycleRepository
 import com.kontranik.easycycle.helper.PhasesHelper
@@ -42,6 +44,7 @@ data class CalendarDay(
     val date: Date,
     val cycleDay: Int? = null,
     val mark: Mark? = null,
+    val events: List<CalendarEvent> = emptyList(),
     val sunday: Boolean = false,
     val active: Boolean = false,
     val currentMonth: Boolean = false,
@@ -50,7 +53,8 @@ data class CalendarDay(
 
 class CalendarViewModel(
     val app: Application,
-    private val cycleRepository: CycleRepository
+    private val cycleRepository: CycleRepository,
+    private val calendarEventRepository: CalendarEventRepository
 ): AndroidViewModel(app) {
 
     private val activeDate = MutableStateFlow(Date())
@@ -67,28 +71,37 @@ class CalendarViewModel(
 
     val averageLength = cycleRepository.getAverageLength()
 
+    val allEvents = calendarEventRepository.getAllEventsAsFlow()
+
+    val distinctEventTitles = calendarEventRepository.getDistinctTitlesAsFlow()
+
     private val _matrix = combineTransform(
         activeDate,
         lastCycle,
-        averageLength
-    ) {
-        activeDate, lastCycle, averageLength ->
-        val matrix = generateMatrixFromDate(activeDate)
-        if ( lastCycle == null ) {
-            emit(matrix)
-            return@combineTransform
+        averageLength,
+        allEvents
+    ) { activeDate, lastCycle, averageLength, allEvents ->
+        val baseMatrix = generateMatrixFromDate(activeDate)
+        val cycleMatrix = if (lastCycle != null && averageLength != null) {
+            loadCycleData(activeDate, lastCycle, averageLength, baseMatrix)
+        } else {
+            baseMatrix
         }
-        if ( averageLength == null ) {
-            emit(matrix)
-            return@combineTransform
+
+        val eventsByDate = allEvents.groupBy { sdfISO.format(it.date) }
+        val result = cycleMatrix.map { row ->
+            row.map { cell ->
+                val dayKey = sdfISO.format(cell.date)
+                val dayEvents = eventsByDate[dayKey].orEmpty()
+                if (dayEvents.isNotEmpty()) cell.copy(events = dayEvents) else cell
+            }
         }
-        val result = loadCycleData(activeDate, lastCycle, averageLength, matrix)
 
         result.flatten().find { calendarDay ->
             calendarDay.date.date == activeDate.date &&
             calendarDay.date.month == activeDate.month &&
             calendarDay.date.year == activeDate.year
-        }?. let {
+        }?.let {
             _activeCalendarDay.value = it
         }
 
@@ -293,6 +306,18 @@ class CalendarViewModel(
                 )
             )
             setSheduler(cycleStart)
+        }
+    }
+
+    fun saveCalendarEvent(event: CalendarEvent) {
+        viewModelScope.launch(Dispatchers.IO) {
+            calendarEventRepository.save(event)
+        }
+    }
+
+    fun deleteCalendarEvent(event: CalendarEvent) {
+        viewModelScope.launch(Dispatchers.IO) {
+            calendarEventRepository.delete(event)
         }
     }
 
