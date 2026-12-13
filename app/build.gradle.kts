@@ -17,7 +17,7 @@ android {
         targetSdk = 36
         versionCode = 25
         versionName = "2.0.5"
-        setProperty("archivesBaseName", rootProject.name + defaultConfig.versionName)
+        base.archivesName.set(rootProject.name + defaultConfig.versionName)
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
